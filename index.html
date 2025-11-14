@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Safe Pass - Sistema de Controle de Acesso</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    
+    :root{
+      --bg-primary:#0a0e27;
+      --bg-secondary:#121838;
+      --bg-card:#1a1f3a;
+      --accent:#6366f1;
+      --accent-hover:#4f46e5;
+      --success:#10b981;
+      --warning:#f59e0b;
+      --danger:#ef4444;
+      --text-primary:#f1f5f9;
+      --text-secondary:#94a3b8;
+      --border:rgba(148,163,184,0.1);
+      --shadow:rgba(0,0,0,0.3);
+    }
+    
+    *{box-sizing:border-box;margin:0;padding:0}
+    
+    body{
+      font-family:'Inter',sans-serif;
+      background:linear-gradient(135deg,var(--bg-primary) 0%,var(--bg-secondary) 100%);
+      color:var(--text-primary);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    
+    /* Animated background */
+    body::before{
+      content:'';
+      position:fixed;
+      top:0;left:0;right:0;bottom:0;
+      background:radial-gradient(circle at 20% 50%, rgba(99,102,241,0.08) 0%, transparent 50%),
+                 radial-gradient(circle at 80% 80%, rgba(168,85,247,0.08) 0%, transparent 50%);
+      pointer-events:none;
+      z-index:0;
+    }
+    
+    .container{
+      position:relative;
+      z-index:1;
+      max-width:1400px;
+      margin:0 auto;
+      padding:20px;
+    }
+    
+    /* Header */
+    header{
+      background:var(--bg-card);
+      border-radius:16px;
+      padding:24px 32px;
+      margin-bottom:24px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      border:1px solid var(--border);
+      box-shadow:0 8px 32px var(--shadow);
+      backdrop-filter:blur(10px);
+      animation:slideDown 0.5s ease;
+    }
+    
+    @keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+    
+    .logo{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    
+    .logo-icon{
+      width:40px;
+      height:40px;
+      background:linear-gradient(135deg,var(--accent),#8b5cf6);
+      border-radius:10px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:20px;
+    }
+    
+    h1{font-size:24px;font-weight:700;letter-spacing:-0.5px}
+    .subtitle{font-size:13px;color:var(--text-secondary);margin-top:4px}
+    
+    .user-info{
+      display:flex;
+      align-items:center;
+      gap:16px;
+      padding:12px 20px;
+      background:rgba(99,102,241,0.1);
+      border-radius:12px;
+      border:1px solid rgba(99,102,241,0.2);
+    }
+    
+    .user-avatar{
+      width:36px;
+      height:36px;
+      border-radius:50%;
+      background:linear-gradient(135deg,var(--accent),#8b5cf6);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-weight:600;
+      font-size:14px;
+    }
+    
+    .user-details{line-height:1.4}
+    .user-name{font-weight:600;font-size:14px}
+    .user-role{font-size:12px;color:var(--text-secondary)}
+    
+    /* Grid Layout */
+    .main-grid{
+      display:grid;
+      grid-template-columns:350px 1fr;
+      gap:24px;
+      animation:fadeIn 0.6s ease;
+    }
+    
+    @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+    
+    /* Sidebar */
+    .sidebar{display:flex;flex-direction:column;gap:16px}
+    
+    .card{
+      background:var(--bg-card);
+      border-radius:16px;
+      padding:24px;
+      border:1px solid var(--border);
+      box-shadow:0 4px 24px var(--shadow);
+      backdrop-filter:blur(10px);
+      transition:transform 0.2s,box-shadow 0.2s;
+    }
+    
+    .card:hover{transform:translateY(-2px);box-shadow:0 8px 32px var(--shadow)}
+    
+    .card-title{
+      font-size:16px;
+      font-weight:600;
+      margin-bottom:16px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    
+    .icon{display:inline-block;width:20px;height:20px}
+    
+    /* Login */
+    .login-form{display:flex;flex-direction:column;gap:12px}
+    
+    .input-group{display:flex;flex-direction:column;gap:6px}
+    
+    label{font-size:13px;font-weight:500;color:var(--text-secondary)}
+    
+    input,select{
+      width:100%;
+      padding:12px 16px;
+      background:rgba(255,255,255,0.03);
+      border:1px solid var(--border);
+      border-radius:10px;
+      color:var(--text-primary);
+      font-size:14px;
+      transition:all 0.2s;
+    }
+    
+    input:focus,select:focus{
+      outline:none;
+      border-color:var(--accent);
+      background:rgba(255,255,255,0.05);
+      box-shadow:0 0 0 3px rgba(99,102,241,0.1);
+    }
+    
+    input::placeholder{color:var(--text-secondary);opacity:0.5}
+    
+    .btn{
+      padding:12px 20px;
+      border:none;
+      border-radius:10px;
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
+      transition:all 0.2s;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:8px;
+    }
+    
+    .btn-primary{
+      background:linear-gradient(135deg,var(--accent),#8b5cf6);
+      color:white;
+    }
+    
+    .btn-primary:hover{
+      transform:translateY(-1px);
+      box-shadow:0 8px 20px rgba(99,102,241,0.3);
+    }
+    
+    .btn-secondary{
+      background:rgba(255,255,255,0.05);
+      color:var(--text-secondary);
+      border:1px solid var(--border);
+    }
+    
+    .btn-secondary:hover{background:rgba(255,255,255,0.08)}
+    
+    .btn-danger{background:var(--danger);color:white}
+    .btn-danger:hover{background:#dc2626}
+    
+    .btn-group{display:flex;gap:8px}
+    
+    .hint{
+      font-size:12px;
+      color:var(--text-secondary);
+      margin-top:8px;
+      padding:8px 12px;
+      background:rgba(255,255,255,0.02);
+      border-radius:8px;
+      border-left:3px solid var(--accent);
+    }
+    
+    /* File upload */
+    .file-upload{
+      position:relative;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+    }
+    
+    .file-input{
+      padding:16px;
+      border:2px dashed var(--border);
+      border-radius:10px;
+      text-align:center;
+      cursor:pointer;
+      transition:all 0.2s;
+      background:rgba(255,255,255,0.02);
+    }
+    
+    .file-input:hover{
+      border-color:var(--accent);
+      background:rgba(99,102,241,0.05);
+    }
+    
+    input[type="file"]{display:none}
+    
+    /* Stats Cards */
+    .stats-grid{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:16px;
+      margin-bottom:24px;
+    }
+    
+    .stat-card{
+      background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(168,85,247,0.1));
+      border:1px solid rgba(99,102,241,0.2);
+      border-radius:12px;
+      padding:20px;
+      text-align:center;
+    }
+    
+    .stat-value{
+      font-size:32px;
+      font-weight:700;
+      color:var(--accent);
+      margin-bottom:4px;
+    }
+    
+    .stat-label{
+      font-size:13px;
+      color:var(--text-secondary);
+      font-weight:500;
+    }
+    
+    /* Filters */
+   select {
+  background-color: #1c1c2a;  /* fundo escuro */
+  color: #fff;                /* texto branco */
+  border: 1px solid #4a4a6a;  /* borda suave */
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  font-size: 14px;
+}
+
+select:focus {
+  outline: none;
+  border-color: #6a5acd;      /* destaque ao focar */
+  box-shadow: 0 0 4px #6a5acd;
+}
+
+option {
+  background-color: #1c1c2a;  /* mantém fundo escuro no dropdown */
+  color: #fff;
+}
+
+    
+    .filter-full{grid-column:1/-1}
+    
+    /* Table */
+    .table-container{
+      overflow:auto;
+      max-height:500px;
+      border-radius:12px;
+      border:1px solid var(--border);
+    }
+    
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+    
+    thead{
+      position:sticky;
+      top:0;
+      background:var(--bg-secondary);
+      z-index:10;
+    }
+    
+    th{
+      padding:14px 16px;
+      text-align:left;
+      font-weight:600;
+      font-size:13px;
+      color:var(--text-secondary);
+      border-bottom:1px solid var(--border);
+    }
+    
+    tbody tr{
+      transition:background 0.2s;
+      cursor:pointer;
+      animation:slideIn 0.3s ease forwards;
+      opacity:0;
+    }
+    
+    @keyframes slideIn{to{opacity:1}}
+    
+    tbody tr:nth-child(1){animation-delay:0.05s}
+    tbody tr:nth-child(2){animation-delay:0.1s}
+    tbody tr:nth-child(3){animation-delay:0.15s}
+    tbody tr:nth-child(4){animation-delay:0.2s}
+    tbody tr:nth-child(5){animation-delay:0.25s}
+    
+    tbody tr:hover{background:rgba(99,102,241,0.05)}
+    
+    td{
+      padding:14px 16px;
+      border-bottom:1px solid var(--border);
+    }
+    
+    .badge{
+      display:inline-block;
+      padding:4px 12px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:600;
+    }
+    
+    .badge-success{background:rgba(16,185,129,0.15);color:var(--success)}
+    .badge-warning{background:rgba(245,158,11,0.15);color:var(--warning)}
+    .badge-danger{background:rgba(239,68,68,0.15);color:var(--danger)}
+    
+    /* Student Info */
+    .student-card{
+      padding:20px;
+      background:linear-gradient(135deg,rgba(99,102,241,0.08),rgba(168,85,247,0.08));
+      border-radius:12px;
+      border:1px solid rgba(99,102,241,0.2);
+    }
+    
+    .student-card h3{font-size:18px;margin-bottom:12px}
+    .student-detail{
+      display:flex;
+      justify-content:space-between;
+      padding:8px 0;
+      border-bottom:1px solid var(--border);
+    }
+    .student-detail:last-child{border:none}
+    
+    /* Notifications */
+    .notification{
+      position:fixed;
+      top:20px;
+      right:20px;
+      padding:16px 24px;
+      border-radius:12px;
+      background:var(--bg-card);
+      border:1px solid var(--border);
+      box-shadow:0 8px 32px var(--shadow);
+      z-index:1000;
+      animation:slideInRight 0.3s ease;
+      max-width:350px;
+    }
+    
+    @keyframes slideInRight{from{opacity:0;transform:translateX(100px)}to{opacity:1;transform:translateX(0)}}
+    
+    .notification.success{border-left:4px solid var(--success)}
+    .notification.error{border-left:4px solid var(--danger)}
+    .notification.info{border-left:4px solid var(--accent)}
+    
+    /* Loading */
+    .loading{
+      display:inline-block;
+      width:16px;
+      height:16px;
+      border:2px solid rgba(255,255,255,0.3);
+      border-top-color:white;
+      border-radius:50%;
+      animation:spin 0.6s linear infinite;
+    }
+    
+    @keyframes spin{to{transform:rotate(360deg)}}
+    
+    /* Responsive */
+    @media(max-width:1024px){
+      .main-grid{grid-template-columns:1fr}
+      .stats-grid{grid-template-columns:repeat(2,1fr)}
+    }
+    
+    @media(max-width:640px){
+      .container{padding:12px}
+      header{flex-direction:column;gap:16px;padding:20px}
+      .stats-grid{grid-template-columns:1fr}
+      .filters{grid-template-columns:1fr}
+      .table-container{font-size:12px}
+      th,td{padding:10px 8px}
+    }
+    
+    /* Empty state */
+    .empty-state{
+      text-align:center;
+      padding:60px 20px;
+      color:var(--text-secondary);
+    }
+    
+    .empty-state-icon{
+      font-size:48px;
+      margin-bottom:16px;
+      opacity:0.5;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div <img src="1fd55902-256c-4e10-a983-182f84078bcf.jpg" alt="Logo da empresa" width="120" img>
+</div>
+        <div>
+          <h1>Safe Pass</h1>
+          <div class="subtitle">Sistema de Controle de Acesso Inteligente</div>
+        </div>
+      </div>
+      <div class="user-info" id="userBox" style="display:none">
+        <div class="user-avatar" id="userAvatar"></div>
+        <div class="user-details">
+          <div class="user-name" id="userName"></div>
+          <div class="user-role" id="userRole"></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <!-- Login Card -->
+        <div class="card" id="loginCard">
+          <div class="card-title">🔑 Acesso ao Sistema</div>
+          <div class="login-form">
+            <div class="input-group">
+              <label>Usuário</label>
+              <input id="loginUser" placeholder="Digite seu usuário" />
+            </div>
+            <div class="input-group">
+              <label>Senha</label>
+              <input id="loginPass" type="password" placeholder="Digite sua senha" />
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-primary" id="btnLogin">
+                <span>Entrar</span>
+              </button>
+              <button class="btn btn-secondary" id="btnLogout">Sair</button>
+            </div>
+            <div class="hint">
+              💡 <strong>Demo:</strong> Professor/etec@1234 (Professor) ou Secretaria/etec@1234 (Secretaria)
+            </div>
+          </div>
+        </div>
+
+        <!-- Import Students -->
+        <div class="card">
+          <div class="card-title">📚 Importar Alunos</div>
+          <div class="file-upload">
+            <label for="fileStudents" class="file-input">
+              📁 Clique para selecionar arquivo Excel/CSV
+            </label>
+            <input id="fileStudents" type="file" accept=".xlsx,.xls,.csv" />
+            <div class="hint">Colunas: matricula, nome, curso, modulo</div>
+          </div>
+        </div>
+
+        <!-- Import Records -->
+        <div class="card">
+          <div class="card-title">📊 Importar Registros</div>
+          <div class="file-upload">
+            <label for="fileRecords" class="file-input">
+              📁 Clique para selecionar arquivo
+            </label>
+            <input id="fileRecords" type="file" accept=".xlsx,.xls,.csv" />
+            <div class="hint">Colunas: matricula, data_hora, status</div>
+          </div>
+        </div>
+        <!-- Actions -->
+        <div class="card">
+          <div class="card-title">⚙️ Ações</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-primary" id="exportCsv">📥 Exportar CSV</button>
+            <button class="btn btn-danger" id="clearData">🗑️ Limpar Dados</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- MAIN CONTENT -->
+      <main>
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-value" id="statTotal">0</div>
+            <div class="stat-label">Total de Registros</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statStudents">0</div>
+            <div class="stat-label">Alunos Cadastrados</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="statToday">0</div>
+            <div class="stat-label">Acessos Hoje</div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="card">
+          <div class="card-title">🔍 Filtros e Relatórios</div>
+          <div class="filters">
+            <div class="input-group">
+              <label>📅 Data</label>
+              <input type="date" id="filterDate" />
+            </div>
+            <div class="input-group">
+              <label>📖 Módulo</label>
+              <select id="filterModulo"><option value="">Selecionar</option><option value="">Módulo 1</option><option value="">Módulo 2</option><option value="">Módulo 3</option></select>
+            </div>
+            <div class="input-group">
+              <label>🎓 Curso</label>
+              <select id="filterCurso"><option value="">Selecionar</option><option value="">Administração</option><option value="">Fármicia</option><option value="">informática</option></select>
+            </div>
+           <div class="input-group filter-full">
+              <label>🔎 Busca rápida</label>
+              <input type="text" id="searchBox" placeholder="Digite nome, matrícula ou curso..." />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="btnApply" style="width:100%">Aplicar Filtros</button>
+        </div>
+
+        <!-- Table -->
+        <div class="card">
+          <div class="card-title">📋 Registros de Presença</div>
+          <div class="table-container">
+            <table id="tblReports">
+              <thead>
+                <tr>
+                  <th>⏰ Horário</th>
+                  <th>🎫 Matrícula</th>
+                  <th>🎓 Curso</th>
+                  <th>📖 Módulo</th>
+                  <th>✅ Status</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Student Info -->
+        <div class="card" id="studentInfoCard" style="display:none;margin-top:24px">
+          <div class="card-title">👤 Informações do Aluno</div>
+          <div id="studentInfo"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    // State
+    const state = {
+      students: [],
+      records: [],
+      currentUser: null
+    };
+    
+    const users = {
+      'professor': {pass:'etec@1234', role:'Professor', avatar:'P'},
+      'secretaria': {pass:'etec@1234', role:'Secretaria', avatar:'S'}
+    };
+
+    // Utility
+    const $ = id => document.getElementById(id);
+    
+    // Notifications
+    function notify(msg, type='info'){
+      const div = document.createElement('div');
+      div.className = `notification ${type}`;
+      div.textContent = msg;
+      document.body.appendChild(div);
+      setTimeout(()=>div.remove(), 3000);
+    }
+
+    // Load from localStorage
+    function loadData(){
+      const saved = localStorage.getItem('safePassData');
+      if(saved){
+        const data = JSON.parse(saved);
+        state.students = data.students || [];
+        state.records = data.records || [];
+      }
+    }
+
+    // Save to localStorage
+    function saveData(){
+      localStorage.setItem('safePassData', JSON.stringify({
+        students: state.students,
+        records: state.records
+      }));
+    }
+
+    // Auth
+    function setUser(u){
+      state.currentUser = u;
+      if(u){
+        $('userBox').style.display = 'flex';
+        $('userName').textContent = u;
+        $('userRole').textContent = users[u].role;
+        $('userAvatar').textContent = users[u].avatar;
+        $('loginCard').style.display = 'none';
+        notify(`Bem-vindo, ${users[u].role}!`, 'success');
+      } else {
+        $('userBox').style.display = 'none';
+        $('loginCard').style.display = 'block';
+      }
+    }
+
+    $('btnLogin').addEventListener('click', ()=>{
+      const u = $('loginUser').value.trim();
+      const p = $('loginPass').value;
+      if(!users[u] || users[u].pass !== p){
+        notify('Credenciais inválidas!', 'error');
+        return;
+      }
+      setUser(u);
+    });
+
+    $('btnLogout').addEventListener('click', ()=>{
+      setUser(null);
+      notify('Logout realizado', 'info');
+    });
+
+    // Excel parsing
+    function parseFile(file, callback){
+      const reader = new FileReader();
+      reader.onload = function(e){
+        const data = e.target.result;
+        let workbook;
+        try{
+          workbook = XLSX.read(data, {type: 'binary'});
+        }catch(err){
+          const arr = new Uint8Array(data);
+          workbook = XLSX.read(arr, {type:'array'});
+        }
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+        const json = XLSX.utils.sheet_to_json(sheet, {defval: ''});
+        callback(json);
+      };
+      try{ reader.readAsBinaryString(file); } catch(e){ reader.readAsArrayBuffer(file); }
+    }
+
+    // Import students
+    $('fileStudents').addEventListener('change', (ev)=>{
+      const f = ev.target.files[0];
+      if(!f) return;
+      parseFile(f, (json)=>{
+        const normalized = json.map(row=>{
+          const lower = Object.keys(row).reduce((acc,k)=>{
+            acc[k.toLowerCase().trim()] = row[k];
+            return acc;
+          }, {});
+          return {
+            matricula: lower['matricula'] || lower['id'] || '',
+            nome: lower['nome'] || lower['name'] || '',
+            curso: lower['curso'] || '',
+            modulo: lower['modulo'] || lower['módulo 1'] || ['módulo 2'] || ['módulo 3'] || '', 
+          };
+        }).filter(r => r.matricula && r.nome);
+        state.students = normalized;
+        saveData();
+        rebuildFilters();
+        updateStats();
+        notify(`${normalized.length} alunos importados!`, 'success');
+      });
+    });
+
+    // Import records
+    $('fileRecords').addEventListener('change', (ev)=>{
+      const f = ev.target.files[0];
+      if(!f) return;
+      parseFile(f, (json)=>{
+        const normalized = json.map(row=>{
+          const lower = Object.keys(row).reduce((acc,k)=>{
+            acc[k.toLowerCase().trim()] = row[k];
+            return acc;
+          }, {});
+          let dh = lower['data_hora'] || lower['timestamp'] || '';
+          let dt = parseDateTime(dh);
+          return {
+            matricula: lower['matricula'] || '',
+            data_hora: dt ? dt.toISOString() : new Date().toISOString(),
+            status: lower['status'] || 'permitido'
+          };
+        }).filter(r => r.matricula);
+        state.records.push(...normalized);
+        saveData();
+        renderTable();
+        updateStats();
+        notify(`${normalized.length} registros importados!`, 'success');
+      });
+    });
+
+    function parseDateTime(v){
+      if(!v) return null;
+      if(typeof v === 'string' && v.includes('T')){
+        const d = new Date(v);
+        if(!isNaN(d)) return d;
+      }
+      if(typeof v === 'string' && /\d{1,2}\/\d{1,2}\/\d{4}/.test(v)){
+        const parts = v.split(' ');
+        const dparts = parts[0].split('/').map(x=>parseInt(x,10));
+        const time = parts[1] || '00:00';
+        const t = time.split(':').map(x=>parseInt(x,10));
+        return new Date(dparts[2], dparts[1]-1, dparts[0], t[0], t[1]||0);
+      }
+      const d = new Date(v);
+      return !isNaN(d) ? d : null;
+    }
+
+    // Rebuild filters
+    function rebuildFilters(){
+      const sSel = $('simStudent');
+      const fAluno = $('filterAluno');
+      const fCurso = $('filterCurso');
+      const fModulo = $('filterModulo');
+      
+      sSel.innerHTML = '<option value="">(Selecionar)</option>';
+      fAluno.innerHTML = '<option value="">(Todos)</option>';
+      fCurso.innerHTML = '<option value="">(Todos)</option>';
+      fModulo.innerHTML = '<option value="">(Todos)</option>';
+      
+      const cursos = new Set();
+      const modulos = new Set();
+      
+      state.students.forEach(st=>{
+        const opt = new Option(`${st.matricula} - ${st.nome}`, st.matricula);
+        sSel.appendChild(opt.cloneNode(true));
+        fAluno.appendChild(opt);
+        if(st.curso) cursos.add(st.curso);
+        if(st.modulo) modulos.add(st.modulo);
+      });
+      
+      cursos.forEach(c => fCurso.appendChild(new Option(c, c)));
+      modulos.forEach(m => fModulo.appendChild(new Option(m, m)));
+    }
+
+  // Simulate
+$('btnSim').addEventListener('click', () => {
+  const mat = $('simStudent').value;
+  if (!mat) {
+    notify('Selecione um aluno!', 'error');
+    return;
+  }
+
+  const student = state.students.find(s => s.matricula == mat);
+  const rec = {
+    matricula: mat,
+    data_hora: new Date().toISOString(),
+    status: 'permitido'
+  };
+
+  state.records.push(rec);
+  saveData();
+  renderTable();
+  updateStats();
+  notify(`Acesso registrado: ${student ? student.nome : mat}`);
+});
